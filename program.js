@@ -1,6 +1,32 @@
-/* 12-week program data: phases, warm-up, Workout A/B, form cues.
-   Plain global (no modules) so the app also works when opened from file://. */
+/* =============================================================================
+   program.js — the training PLAN, as data.
+   =============================================================================
+   This file contains no logic, only information: the phases, the warm-up, and
+   the exercises for Workout A and B (with sets, reps, loads and form cues).
+   app.js reads it to build the screens, so this is the easiest file to edit.
+
+   WHAT YOU CAN SAFELY CHANGE
+   - Any text in quotes ('...'): names, bullet points, cue wording.
+   - Numbers such as sets, reps, and loads.
+   - Add / remove / reorder exercises inside a workout's `exercises` list.
+
+   THINGS TO KEEP IN MIND
+   - Keep the commas and quotes. A missing comma anywhere breaks the whole app
+     (open the browser console to see the error message).
+   - To put an apostrophe inside text use a curly one (’) as this file does, or
+     wrap that string in double quotes.
+   - Each exercise `id` must be unique and must never change once you have
+     logged sessions: saved sessions find their exercise by this id.
+   - Past sessions keep their own copy of names and numbers, so editing here
+     never rewrites your history.
+
+   This is a plain global (no modules/imports) so the app also works when opened
+   straight from a file (file://). app.js is loaded after this file and uses the
+   global `PROGRAM` defined below.
+   ============================================================================= */
 const PROGRAM = {
+  // The four session types. The short code (A, B, MIN, WALK) is what gets saved
+  // in your logs; the text on the right is what you see on screen.
   types: {
     A: 'Workout A',
     B: 'Workout B',
@@ -8,6 +34,14 @@ const PROGRAM = {
     WALK: 'Walk / Mobility',
   },
 
+  // The three training phases, covering weeks 1-12 with no gaps.
+  //   id      - 1, 2 or 3. app.js uses it to pick the matching default load from
+  //             each exercise's `loads` list, and phase 1 has special rules
+  //             (sets capped at 3, RIR 3) coded in buildExercises().
+  //   weeks   - [first week, last week] this phase covers.
+  //   name    - full name shown in the "Phase N rules" panel.
+  //   short   - short name shown in the header badge ("Week 3 · On-Ramp").
+  //   bullets - the rules text shown in that panel and on the Guide tab.
   phases: [
     {
       id: 1, weeks: [1, 4], name: 'Neural & Tendon On-Ramp', short: 'On-Ramp',
@@ -35,6 +69,8 @@ const PROGRAM = {
     },
   ],
 
+  // Text for the Minimum-Dose Fallback card on the Guide tab. (How the session
+  // itself is built — first 4 exercises, 2 sets — is coded in app.js.)
   minDose: {
     name: 'Minimum-Dose Fallback (disrupted weeks)',
     bullets: [
@@ -43,6 +79,9 @@ const PROGRAM = {
     ],
   },
 
+  // The pain-monitoring rule shown on the Guide tab. Display text only; the
+  // actual 0-5 / 6+ thresholds used by the joint check-in live in app.js
+  // (see jointAlert).
   silbernagel: {
     name: 'Silbernagel 24-Hour Rule',
     bullets: [
@@ -53,6 +92,8 @@ const PROGRAM = {
     ],
   },
 
+  // The red-flag list. Shown in the banner at the top of every screen and on the
+  // Guide tab. One line per item.
   redFlags: [
     'Joint warmth or swelling',
     'Locking or giving way',
@@ -61,6 +102,10 @@ const PROGRAM = {
     'Neurological or systemic signs (numbness, tingling, new weakness, fever, feeling unwell)',
   ],
 
+  // The 5-minute warm-up. Each item has:
+  //   name  - title        dose  - how much to do (text only, not used in maths)
+  //   how   - list of step-by-step instructions (one string per step/paragraph)
+  //   focus - the yellow "Focus & guardrails" safety note
   warmup: [
     {
       name: 'Brisk March or Low-Impact Step-Jacks', dose: '90 seconds',
@@ -89,6 +134,26 @@ const PROGRAM = {
     },
   ],
 
+  // The two workouts. Each has a title, subtitle and an ordered `exercises` list.
+  // Order matters: Minimum-Dose sessions use only the FIRST FOUR exercises.
+  //
+  // FIELDS OF AN EXERCISE (annotated on the first one, a1_rdl, below):
+  //   id        - unique, permanent key (see note at the top of the file)
+  //   name      - full name on the exercise card
+  //   short     - short name used on compact History cards
+  //   dose      - the prescription as text, e.g. '3 × 10–15/side' (display only)
+  //   target    - effort target as text, e.g. '2 RIR' (display only)
+  //   sets      - number of sets pre-filled in the form
+  //   reps      - [low, high] rep range; the form pre-fills the LOW number
+  //   repLabel  - label for the reps counter ('Reps' or 'Reps / side')
+  //   extra     - OPTIONAL second movement in the same card (e.g. side plank).
+  //               { label, sets, reps: [low, high] } gets its own two counters
+  //   loads     - default load for [phase 1, phase 2, phase 3]; use 'BW' for
+  //               bodyweight. The Log tab's load buttons are BW / 15 lb / 20 lb
+  //               (anything else shows the custom text box)
+  //   rir       - default "reps in reserve" ('1', '2', '3' or '3+') for phases 2-3
+  //   how       - step-by-step instructions list (the "Form & Cues" panel)
+  //   focus     - the yellow "Focus & guardrails" note
   workouts: {
     A: {
       title: 'Workout A', subtitle: 'Hinge + Horizontal Push/Pull',
@@ -148,6 +213,8 @@ const PROGRAM = {
         {
           id: 'a6_ypull', name: 'Prone Y-Raise / Band Pull-Apart + Side Plank', short: 'Y-raise / pull-apart + side plank',
           dose: '3 × 12–15 + 2 × 20–30 s/side', target: '2–3 RIR', sets: 3, reps: [12, 15], repLabel: 'Reps',
+          // Example of `extra`: this card also gets a second pair of counters
+          // for the side plank (2 sets of 20-30 seconds per side).
           extra: { label: 'Side plank (sec / side)', sets: 2, reps: [20, 30] },
           loads: ['BW', 'BW', 'BW'], rir: '3',
           how: [
@@ -159,6 +226,7 @@ const PROGRAM = {
       ],
     },
 
+    // Workout B has the same structure as A (see the field guide above).
     B: {
       title: 'Workout B', subtitle: 'Split-Squat + Scapular/Rotator Cuff',
       exercises: [
@@ -228,6 +296,9 @@ const PROGRAM = {
   },
 };
 
-// Lookup by exercise id.
+// Built automatically (don't edit): a lookup table from exercise id to that
+// exercise's definition, e.g. PROGRAM.byId['a1_rdl'] -> the RDL object. app.js
+// uses it to find an exercise's cues and labels from a saved session's `key`.
+// It loops over both workouts and adds every exercise to the table.
 PROGRAM.byId = {};
 ['A', 'B'].forEach(k => PROGRAM.workouts[k].exercises.forEach(ex => { PROGRAM.byId[ex.id] = ex; }));

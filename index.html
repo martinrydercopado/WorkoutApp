@@ -1,32 +1,68 @@
 <!doctype html>
+<!--
+  index.html — the page "shell".
+
+  This file is mostly EMPTY CONTAINERS. The real content (forms, cards, lists)
+  is drawn into the four <section id="view-..."> boxes below by app.js, which
+  builds HTML text and assigns it to each box's .innerHTML.
+
+  The only things that really live here are:
+    - the header and the red-flag banner (always visible)
+    - the four empty tab panels
+    - the bottom tab bar
+    - the toast (pop-up message) box
+    - the <meta>/<link> tags that make it installable on a phone
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Makes the page fit the phone screen width instead of showing a tiny
+       desktop-sized page. `viewport-fit=cover` lets it use the full screen
+       on phones with a notch (styles.css then pads around the notch). -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Home Strength Tracker</title>
   <meta name="description" content="Home strength and joint-recovery workout tracker. Data stays on your device.">
+  <!-- Colour of the phone's browser toolbar. Matches --accent in styles.css. -->
   <meta name="theme-color" content="#0f766e">
+
+  <!-- "Install this as an app" support: -->
+  <!-- The manifest tells Android/Chrome the app's name, icons and colours. -->
   <link rel="manifest" href="manifest.webmanifest">
+  <!-- iPhone equivalents: run full-screen when added to the Home Screen, with
+       this short name under the icon and a see-through status bar. -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Strength">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- Browser-tab icon, and the icon iPhones use on the Home Screen. -->
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
+
+  <!-- All the styling lives in this one file. -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Top bar. app.js fills #weekBadge with text like "Week 3 · Build"
+       (aria-live makes screen readers announce changes). -->
   <header class="top">
     <h1>Home Strength</h1>
     <span id="weekBadge" class="badge" aria-live="polite"></span>
   </header>
 
+  <!-- Red-flag banner, shown on every tab. <details> is a built-in collapsible:
+       tap the summary to open or close it, no JavaScript needed. app.js fills
+       the empty <ul> from PROGRAM.redFlags (program.js). -->
   <details class="redflag">
     <summary><strong>Red flags</strong> — stop and see a doctor / PT if you notice any</summary>
     <ul id="redflagList"></ul>
     <p class="fine">General information, not medical advice.</p>
   </details>
 
+  <!-- The four tab panels. Only one is visible at a time: app.js's switchTab()
+       sets the `hidden` attribute on the others. They start empty and are
+       filled by renderLog / renderHistory / renderGuide / renderData.
+       To add a tab: add a section here, a button below, and a render function
+       plus an entry in the RENDER table in app.js. -->
   <main id="main">
     <section id="view-log" class="view" aria-label="Log a session"></section>
     <section id="view-history" class="view" aria-label="History and dashboard" hidden></section>
@@ -34,6 +70,10 @@
     <section id="view-data" class="view" aria-label="Data and reminders" hidden></section>
   </main>
 
+  <!-- Bottom tab bar (fixed to the bottom of the screen by styles.css).
+       Each button's `data-tab` value is read by the click listener in app.js.
+       aria-current="page" marks the active tab (and styles it); switchTab()
+       moves it as you navigate. -->
   <nav class="tabs" aria-label="Sections">
     <button type="button" data-tab="log" aria-current="page">Log</button>
     <button type="button" data-tab="history">History</button>
@@ -41,9 +81,15 @@
     <button type="button" data-tab="data">Data</button>
   </nav>
 
+  <!-- The pop-up message box used by toast() in app.js. Invisible until the
+       "show" class is added. role="status" lets screen readers announce it. -->
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <!-- Shown only if the visitor has JavaScript turned off. -->
   <noscript><p class="card" style="margin:1rem">This tracker needs JavaScript enabled.</p></noscript>
+
+  <!-- The scripts. ORDER MATTERS: program.js first (defines PROGRAM), then
+       app.js (uses it). Plain scripts, no build step. -->
   <script src="program.js"></script>
   <script src="app.js"></script>
 </body>

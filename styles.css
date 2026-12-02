@@ -1,3 +1,29 @@
+/* =============================================================================
+   styles.css — all the visual styling
+   =============================================================================
+   HOW CSS WORKS, VERY BRIEFLY
+   A rule looks like:   .selector { property: value; }
+   `.name` styles every element with class="name"; `#name` styles the element
+   with id="name"; a bare `button` styles every <button>. The HTML that these
+   classes are attached to is built in app.js (search it for e.g. class="chip").
+
+   EASY EDITS
+   - Colours:   change the variables just below (--accent is the main teal).
+   - Spacing:   rem units scale with text size; 1rem = 16px.
+   - Tap size:  --tap is the minimum button height (44px is the finger-friendly
+                size recommended for phones; don't go much lower).
+
+   LAYOUT NOTES
+   - Mobile-first: the default rules are for a phone. The app is a single column
+     with a maximum width, so it also looks fine on a desktop.
+   - Sections: variables -> base -> header & banner -> cards & notes -> forms ->
+     chips & buttons -> exercise cards -> cues -> joints -> dashboard & history
+     -> tab bar & toast -> Data tab -> print / reduced-motion.
+   ============================================================================= */
+
+/* ---------- Colour & size variables ----------
+   `:root` = the whole page. Anything written var(--name) elsewhere reads these,
+   so changing a value here recolours the entire app. */
 :root {
   --bg: #f5f7f6;
   --card: #ffffff;
@@ -13,9 +39,11 @@
   --danger-bg: #fee2e2;
   --ok: #166534;
   --ok-bg: #dcfce7;
-  --radius: 12px;
-  --tap: 44px;
+  --radius: 12px;   /* corner roundness of cards */
+  --tap: 44px;      /* minimum touch-target height */
 }
+/* Dark mode: when the phone is set to dark appearance, swap in these colours.
+   Only the variables change; every rule below keeps working unchanged. */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0e1513;
@@ -35,19 +63,28 @@
   }
 }
 
+/* ---------- Base / reset ---------- */
+/* border-box: a box's width includes its padding and border, which makes
+   layouts far easier to reason about. */
 * { box-sizing: border-box; }
+/* Stop iPhones auto-enlarging text when rotated, and remove the grey flash
+   when tapping elements. */
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 /* No 300 ms double-tap-zoom delay on controls; don't select text when tapping chips. */
 button, summary, label, input, select { touch-action: manipulation; }
 button { -webkit-user-select: none; user-select: none; }
-/* Soft keyboard is up: hide the fixed tab bar so it doesn't crowd the field. */
+/* Soft keyboard is up: hide the fixed tab bar so it doesn't crowd the field.
+   (app.js adds the class "typing" to <body> while a text field is focused.) */
 body.typing .tabs { display: none; }
 body.typing { padding-bottom: 1rem; }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
+  /* System font = the phone's native look, no download needed. */
   font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Leave room at the bottom so the fixed tab bar never covers content.
+     env(safe-area-inset-bottom) is the iPhone home-indicator height. */
   padding-bottom: calc(68px + env(safe-area-inset-bottom));
 }
 h1, h2, h3 { margin: 0; line-height: 1.2; }
@@ -55,10 +92,17 @@ h2 { font-size: 1.1rem; margin: 1.1rem 0 .5rem; }
 h3 { font-size: 1rem; }
 p { margin: .35rem 0; }
 ul, ol { margin: .35rem 0; padding-left: 1.2rem; }
+/* Form controls ignore the page font by default; make them match. */
 button, input, select, textarea { font: inherit; color: inherit; }
+/* Visible ring around whatever has keyboard focus (important for accessibility). */
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Anything with the HTML `hidden` attribute is truly hidden, even if another
+   rule sets its display. The tab switching in app.js relies on this. */
 [hidden] { display: none !important; }
 
+/* ---------- Header & red-flag banner ---------- */
+/* .top = the teal bar with the title and week badge. The padding-top adds the
+   phone's notch/status-bar height (safe-area-inset-top). */
 .top {
   display: flex; align-items: center; justify-content: space-between; gap: .5rem;
   padding: calc(.7rem + env(safe-area-inset-top)) 1rem .7rem;
@@ -75,8 +119,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .redflag summary { cursor: pointer; min-height: 28px; }
 .redflag ul { color: var(--ink); }
+/* .fine = small grey helper text used throughout. */
 .fine { font-size: .8rem; color: var(--muted); }
 
+/* ---------- Page container, cards, notes ---------- */
+/* Centred column, max 720px wide, with side padding that also avoids a phone's
+   rounded corners / landscape notch. */
 main {
   padding: .5rem max(.75rem, env(safe-area-inset-right)) 1rem max(.75rem, env(safe-area-inset-left));
   max-width: 720px; margin: 0 auto;
@@ -88,6 +136,8 @@ main {
 }
 .card > h2:first-child { margin-top: 0; }
 
+/* .note = a coloured info box. Add a second class for the colour:
+   .warn (yellow), .danger (red), .ok (green); plain .note is teal. */
 .note {
   padding: .6rem .8rem; border-radius: var(--radius); margin: .6rem 0; font-size: .93rem;
   background: var(--accent-soft); border: 1px solid var(--line);
@@ -96,6 +146,7 @@ main {
 .note.danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
 .note.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
 
+/* ---------- Form fields ---------- */
 label { display: block; font-size: .85rem; font-weight: 600; color: var(--muted); }
 label > input, label > select, label > textarea { margin-top: .2rem; }
 input[type=text], input[type=date], input[type=time], input[type=number], input[type=url], select, textarea {
@@ -103,21 +154,32 @@ input[type=text], input[type=date], input[type=time], input[type=number], input[
   background: var(--bg); border: 1px solid var(--line); border-radius: 10px; color: var(--ink);
 }
 textarea { min-height: 84px; resize: vertical; }
+/* .grid2 = two equal columns side by side (e.g. Date and Program week). */
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+/* .lbl = a small heading above a group of buttons ("Load", "RIR"...). */
 .lbl { font-size: .85rem; font-weight: 600; color: var(--muted); margin: .7rem 0 .25rem; }
 .phase { font-size: .88rem; color: var(--muted); }
 
+/* ---------- Chips (the tappable pill buttons) & buttons ---------- */
+/* .chips = a row of chips that wraps onto new lines on narrow screens. */
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chip {
   min-height: var(--tap); min-width: var(--tap); padding: .3rem .8rem;
   background: var(--bg); border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
 }
+/* The SELECTED look. app.js flips aria-pressed between "true" and "false" when
+   you tap, and these rules recolour the chip — no extra class needed. */
 .chip[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+/* The "Sharp pinch / swelling" chip turns red when selected. */
 .chip.flag[aria-pressed=true] { background: var(--danger); color: #fff; border-color: var(--danger); }
+/* .big = large chips, two per row (used for the session type picker). */
 .chips.big .chip { flex: 1 1 45%; border-radius: 12px; }
+/* .tight = smaller gaps so the 0-6 joint scores fit on one row. */
 .chips.tight { gap: .3rem; }
 .chips.tight .chip { min-width: 40px; padding: .3rem .55rem; }
 
+/* .btn = a rectangular button. Variants: .primary (filled teal), .danger (red
+   text), .small (shorter), .block (full width). .link looks like a text link. */
 .btn {
   min-height: var(--tap); padding: .5rem 1rem; border-radius: 10px; cursor: pointer;
   background: var(--card); border: 1px solid var(--line); font-weight: 600;
@@ -127,13 +189,16 @@ textarea { min-height: 84px; resize: vertical; }
 .btn.small { min-height: 38px; padding: .3rem .7rem; font-size: .9rem; }
 .btn.block { width: 100%; font-size: 1.05rem; }
 .link { background: none; border: 0; padding: .2rem; color: var(--accent); text-decoration: underline; cursor: pointer; }
+/* .btnrow = a row of buttons that wraps if there's no room. */
 .btnrow { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
 
+/* .sec-head = a heading on the left with a button on the right. */
 .sec-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 
-/* exercise cards */
+/* ---------- Exercise cards (Log tab) ---------- */
 .ex { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem; margin: .6rem 0; }
 .ex .target { color: var(--muted); font-size: .85rem; margin: .1rem 0 .5rem; }
+/* A "stepper" is the [ − ] number [ + ] control; .steppers lays two side by side. */
 .steppers { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .stepper > span { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); }
 .stepper .ctl { display: flex; align-items: stretch; margin-top: .2rem; }
@@ -144,15 +209,22 @@ textarea { min-height: 84px; resize: vertical; }
 .stepper .ctl button:first-child { border-radius: 10px 0 0 10px; }
 .stepper .ctl button:last-child { border-radius: 0 10px 10px 0; }
 .stepper .ctl input { margin: 0; border-radius: 0; text-align: center; min-width: 0; border-left: 0; border-right: 0; }
+/* .extra = the second movement in a card (e.g. side plank), set off by a dashed line. */
 .extra { margin-top: .6rem; padding-top: .5rem; border-top: 1px dashed var(--line); }
+/* The "Other" load text box (app.js un-hides it when "Other" is tapped). */
 .custom-load { margin-top: .4rem; }
 
+/* ---------- Form & Cues panels ---------- */
+/* .cues = a collapsible <details>; .body = its content; .guard = the yellow
+   "Focus & guardrails" box. */
 .cues { margin-top: .6rem; font-size: .92rem; }
 .cues summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
 .cues .body { padding: .2rem 0 .2rem; }
 .cues .guard { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: .4rem .6rem; margin-top: .4rem; }
 
-/* joints */
+/* ---------- Joint check-in ---------- */
+/* .jalert = the warning line under a joint's buttons. app.js swaps its class
+   between "ok" (grey) and "danger" (red, bold) as scores change. */
 fieldset.joint { border: 1px solid var(--line); border-radius: 10px; margin: .6rem 0 0; padding: .5rem .6rem .7rem; }
 fieldset.joint legend { font-weight: 700; padding: 0 .3rem; }
 .joint .hint { font-size: .82rem; color: var(--muted); margin: 0 0 .4rem; }
@@ -160,32 +232,43 @@ fieldset.joint legend { font-weight: 700; padding: 0 .3rem; }
 .jalert.danger { color: var(--danger); font-weight: 600; }
 .jalert.ok { color: var(--muted); }
 
-/* dashboard */
+/* ---------- History tab: weekly dashboard ---------- */
+/* .dots = the three circles for this week's sessions (.on = filled in). */
 .dots { display: flex; gap: .4rem; margin: .4rem 0; }
 .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent); }
 .dot.on { background: var(--accent); }
 .big-num { font-size: 1.8rem; font-weight: 800; }
+/* .weeks = the 6-week bar chart. Each .wk column holds a count, a .bar whose
+   height is set inline by app.js (renderHistory), and a date label. */
 .weeks { display: flex; align-items: flex-end; gap: .5rem; height: 70px; margin-top: .6rem; }
 .wk { flex: 1; text-align: center; font-size: .72rem; color: var(--muted); display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
 .wk .bar { background: var(--accent); border-radius: 4px 4px 0 0; min-height: 3px; opacity: .85; }
 .wk.cur .bar { opacity: 1; }
 .wk b { color: var(--ink); }
 
+/* ---------- History tab: saved-session cards ---------- */
 .log { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem; margin: .6rem 0; }
 .log header { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
 .log .meta { font-size: .82rem; color: var(--muted); }
 .log ul.exs { list-style: none; padding: 0; margin: .5rem 0; font-size: .9rem; }
 .log ul.exs li { padding: .15rem 0; border-bottom: 1px dotted var(--line); }
+/* .pill = small rounded joint status tag. Default is green; .mid = yellow
+   (scores 4-5); .bad = red (6+ or flagged). */
 .pills { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0; }
 .pill { font-size: .78rem; padding: .1rem .5rem; border-radius: 999px; background: var(--ok-bg); color: var(--ok); }
 .pill.mid { background: var(--warn-bg); color: var(--warn); }
 .pill.bad { background: var(--danger-bg); color: var(--danger); font-weight: 700; }
+/* .fu = the 24-hour follow-up buttons. Each answer gets its own colour when
+   selected, picked out by its data-val attribute (settled / stiff / worse). */
 .fu { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
 .fu .chip { min-height: 40px; font-size: .85rem; border-radius: 10px; }
 .fu .chip[data-val=settled][aria-pressed=true] { background: var(--ok); color: #fff; border-color: var(--ok); }
 .fu .chip[data-val=stiff][aria-pressed=true] { background: #b45309; border-color: #b45309; color: #fff; }
 .fu .chip[data-val=worse][aria-pressed=true] { background: var(--danger); border-color: var(--danger); color: #fff; }
 
+/* ---------- Bottom tab bar & toast ---------- */
+/* position: fixed pins the bar to the bottom of the screen. The grid gives the
+   four buttons equal width. z-index keeps it above the page content. */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr);
   background: var(--card); border-top: 1px solid var(--line);
@@ -194,6 +277,8 @@ fieldset.joint legend { font-weight: 700; padding: 0 .3rem; }
 .tabs button { min-height: 56px; background: none; border: 0; cursor: pointer; font-weight: 600; color: var(--muted); }
 .tabs button[aria-current=page] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
 
+/* The pop-up message. Invisible (opacity 0) and untappable until app.js adds
+   the "show" class, which fades it in. It sits just above the tab bar. */
 #toast {
   position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   background: var(--ink); color: var(--bg); padding: .6rem 1rem; border-radius: 10px; max-width: 90vw;
@@ -201,12 +286,17 @@ fieldset.joint legend { font-weight: 700; padding: 0 .3rem; }
 }
 #toast.show { opacity: 1; }
 
+/* ---------- Data tab: weekday checkboxes for calendar reminders ---------- */
 .days { display: flex; flex-wrap: wrap; gap: .4rem; }
 .days label { display: flex; align-items: center; gap: .3rem; min-height: var(--tap); padding: 0 .6rem; border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; color: var(--ink); }
 .days input { width: 20px; height: 20px; }
 
+/* ---------- Print & accessibility ---------- */
+/* When printing a page: hide the tab bar, banner and toast, and use plain
+   black-on-white. */
 @media print {
   .tabs, .redflag, #toast { display: none; }
   body { padding: 0; background: #fff; color: #000; }
 }
+/* Respect the phone's "reduce motion" setting by turning off the toast fade. */
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }

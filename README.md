@@ -99,3 +99,60 @@ data/logs.json                  Optional seed / reminder data (ships empty)
 ## Editing the program
 
 All exercise data (sets, rep ranges, default loads, cue text) lives in [`program.js`](program.js). Change a value there and the Log and Guide tabs update. Saved sessions keep their own copy of exercise names and numbers, so edits don't rewrite history.
+
+## Code tour: how it fits together
+
+Every code file is commented line-by-line for reading and tinkering. Start with the header comment at the top of each file.
+
+### The big picture
+
+```text
+index.html   empty page shell: header, 4 empty panels, tab bar
+   │ loads, in this order
+   ▼
+program.js   defines PROGRAM (the plan: phases, warm-up, exercises, cues)
+   ▼
+app.js       reads PROGRAM + your saved data, draws each tab into the panels,
+             and reacts to taps/typing
+styles.css   how everything looks (colours are variables at the top)
+sw.js        offline cache (runs in the background, separate from the page)
+```
+
+The loop inside `app.js` is always: **tap or type → change `state` → save to `localStorage` → redraw**.
+
+### Where do I change…?
+
+| I want to… | Edit |
+| --- | --- |
+| Change an exercise's sets, reps, default load, or cue text | [`program.js`](program.js) (field guide in the comment above `workouts`) |
+| Add or remove an exercise | the `exercises` list in `program.js`. Keep each `id` unique and stable. Minimum-Dose uses the first 4 |
+| Change phase rules or red-flag text | `phases` / `redFlags` in `program.js` |
+| Change colours or the accent colour | the variables at the top of [`styles.css`](styles.css) (`--accent`, plus the dark-mode block) |
+| Change button sizes / spacing | `--tap` and the `.chip`, `.btn`, `.card` rules in `styles.css` |
+| Change the load buttons (BW / 15 lb / 20 lb) | `PRESETS` near the top of [`app.js`](app.js) |
+| Change the RIR buttons or habit-anchor suggestions | `RIRS`, `ANCHORS` in `app.js` |
+| Change what the defaults are for each phase (sets cap, starting RIR) | `buildExercises()` in `app.js` |
+| Change the joint list or scoring thresholds | `JOINTS` and `jointAlert()` in `app.js` |
+| Change the weekly target (3 sessions) or the status messages | `renderHistory()` and `stripHTML()` in `app.js` |
+| Change the backup-reminder timing (14 days) | `stale` in `renderHistory()` |
+| Add a new field to a saved session | `cleanLog()` (so it survives saving/import), then the form in `renderLog()`, then `onField()`/the click handler |
+| Add a new tab | a `<section>` and a nav `<button>` in `index.html`, a render function and an entry in the `RENDER` table in `app.js` |
+| Change the reminder message, days or time | [`morning-reminder.yml`](.github/workflows/morning-reminder.yml) (see the DST note above) |
+| Force phones to pick up an update | bump `CACHE` (e.g. `'wt-v3'`) in [`sw.js`](sw.js) |
+
+### Handy things to know
+
+- **Try it locally:** `python3 -m http.server 8000`, then open <http://localhost:8000>. Reload after each edit. If you see stale content, hard-refresh or bump `CACHE` in `sw.js`.
+- **If the app goes blank,** open the browser's developer console (desktop: right-click → Inspect → Console). A typo such as a missing comma shows up there with a file and line number. `git diff` shows exactly what you changed, and `git checkout -- <file>` undoes it.
+- **HTML is built from template strings** in `app.js`, e.g. `` `<div>${esc(name)}</div>` ``. Always wrap user-typed text in `esc(...)` so it can't inject code.
+- **Buttons are wired by attributes.** A button like `<button data-act="save">` is handled by the `case 'save':` in the single click listener near the bottom of `app.js`. To add a button, give it a `data-act` and add a matching `case`.
+- **Data is stored in `localStorage`** under `wt.logs.v1` (sessions), `wt.draft.v1` (the form in progress), and `wt.settings.v1`. You can inspect them in the developer console under *Application → Local Storage*. To start completely fresh, delete those three keys.
+- **Don't edit-and-test with your real data.** Export JSON first (Data tab), or open the app from `localhost` in a different browser, since `localStorage` is separate per address.
+
+### Files that can't hold comments
+
+JSON has no comment syntax, so these are explained here instead:
+
+- `manifest.webmanifest`: tells Android/Chrome how to install the app: its `name`, `short_name` (label under the icon), `start_url`, `display: standalone` (full-screen, no browser bar), colours, and the icon list.
+- `data/logs.json`: `{"version":1,"logs":[]}`, an optional seed file. On a browser's first visit, any sessions in `logs` are imported. The morning reminder also reads it to alternate A/B. Use *Data → Export JSON* to produce a file in this format.
+- `icon.svg`, `icon-*.png`: the app icons (the PNGs are what phones actually use for the Home Screen).
