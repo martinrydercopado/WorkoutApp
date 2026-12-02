@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Home Strength Tracker</title>
+  <meta name="description" content="Home strength and joint-recovery workout tracker. Data stays on your device.">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Strength">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Home Strength</h1>
+    <span id="weekBadge" class="badge" aria-live="polite"></span>
+  </header>
+
+  <details class="redflag">
+    <summary><strong>Red flags</strong> — stop and see a doctor / PT if you notice any</summary>
+    <ul id="redflagList"></ul>
+    <p class="fine">General information, not medical advice.</p>
+  </details>
+
+  <main id="main">
+    <section id="view-log" class="view" aria-label="Log a session"></section>
+    <section id="view-history" class="view" aria-label="History and dashboard" hidden></section>
+    <section id="view-guide" class="view" aria-label="Guide" hidden></section>
+    <section id="view-data" class="view" aria-label="Data and reminders" hidden></section>
+  </main>
+
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" data-tab="log" aria-current="page">Log</button>
+    <button type="button" data-tab="history">History</button>
+    <button type="button" data-tab="guide">Guide</button>
+    <button type="button" data-tab="data">Data</button>
+  </nav>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <noscript><p class="card" style="margin:1rem">This tracker needs JavaScript enabled.</p></noscript>
+  <script src="program.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

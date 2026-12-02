@@ -1,0 +1,127 @@
+name: Morning workout reminder
+
+# Sends a push notification (ntfy) and/or a Discord/Slack webhook message on workout mornings.
+# Setup: see README.md ("Option A").
+
+on:
+  schedule:
+    # GitHub cron is always UTC and does NOT follow US daylight saving time.
+    # 7:00 AM America/Chicago (Central) is:
+    #   - 12:00 UTC during CDT (roughly March -> November)
+    #   - 13:00 UTC during CST (roughly November -> March)
+    # Both are scheduled; the "gate" step below lets only the correct one send,
+    # so you get exactly one notification at ~7 AM local year-round.
+    # Days: 1,3,5 = Mon, Wed, Fri. For Tue/Sat use "2,6" in BOTH lines AND in the two
+    # `want=` strings in the gate step (they must match these lines exactly).
+    - cron: '0 12 * * 1,3,5'   # 07:00 CDT
+    - cron: '0 13 * * 1,3,5'   # 07:00 CST
+  workflow_dispatch:           # "Run workflow" button, for testing; always sends
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+      # Optional repo variables (Settings -> Secrets and variables -> Actions -> Variables):
+      PLAN_START: ${{ vars.PLAN_START }}   # YYYY-MM-DD of Week 1 day 1, e.g. 2026-12-07
+      APP_URL: ${{ vars.APP_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+    steps:
+      - name: Gate on Central-time DST
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            echo "send=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # -0500 = CDT, -0600 = CST. Compare against which cron line fired.
+          offset=$(TZ=America/Chicago date +%z)
+          if [ "$offset" = "-0500" ]; then want='0 12 * * 1,3,5'; else want='0 13 * * 1,3,5'; fi
+          if [ "$SCHEDULE" = "$want" ]; then send=true; else send=false; fi
+          echo "Chicago offset: $offset; fired: '$SCHEDULE'; wanted: '$want'; send=$send"
+          echo "send=$send" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.send == 'true'
+
+      - name: Work out today's workout
+        id: plan
+        if: steps.gate.outputs.send == 'true'
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, os
+          from zoneinfo import ZoneInfo
+
+          today = dt.datetime.now(ZoneInfo("America/Chicago")).date()
+
+          # 1) Alternate from the newest A/B/Min-dose entry in data/logs.json (if you commit it).
+          nxt = None
+          try:
+              data = json.load(open("data/logs.json"))
+              logs = data["logs"] if isinstance(data, dict) else data
+          except Exception:
+              logs = []
+          strength = [l for l in logs if isinstance(l, dict)
+                      and l.get("type") in ("A", "B", "MIN") and isinstance(l.get("date"), str)]
+          if strength:
+              strength.sort(key=lambda l: (l["date"], str(l.get("createdAt", ""))))
+              last = strength[-1]
+              kind = last.get("base") if last["type"] == "MIN" else last["type"]
+              if kind in ("A", "B"):
+                  nxt = "B" if kind == "A" else "A"
+
+          # 2) Optional plan start date -> program week, and a fallback A/B rotation.
+          start = None
+          try:
+              start = dt.date.fromisoformat(os.environ.get("PLAN_START", "").strip())
+          except ValueError:
+              pass
+          week_line = ""
+          if start:
+              week = min(12, max(1, (today - start).days // 7 + 1))
+              phase = "Neural & Tendon On-Ramp" if week <= 4 else "Hypertrophy & Unilateral Build" if week <= 8 else "Consolidation & Ceiling Options"
+              week_line = f" (Week {week}: {phase})"
+          if nxt is None:
+              n, d = 0, start
+              while start and d < today:
+                  if d.weekday() in (0, 2, 4):   # Mon/Wed/Fri; keep in sync with the cron days
+                      n += 1
+                  d += dt.timedelta(days=1)
+              nxt = "A" if n % 2 == 0 else "B"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"workout=Workout {nxt}\n")
+              f.write(f"week_line={week_line}\n")
+          PY
+
+      - name: Send notification
+        if: steps.gate.outputs.send == 'true'
+        env:
+          WORKOUT: ${{ steps.plan.outputs.workout }}
+          WEEK_LINE: ${{ steps.plan.outputs.week_line }}
+        run: |
+          if [ -z "$NTFY_TOPIC" ] && [ -z "$WEBHOOK_URL" ]; then
+            echo "::error::Set a NTFY_TOPIC and/or WEBHOOK_URL repository secret (see README)."
+            exit 1
+          fi
+          message=$(printf 'Today: %s%s\nOpen the tracker: %s\nKeep it smooth, stop 1-3 RIR, and check next-day joint response.' \
+            "$WORKOUT" "$WEEK_LINE" "$APP_URL")
+
+          if [ -n "$NTFY_TOPIC" ]; then
+            curl -fsS --retry 3 \
+              -H "Title: ${WORKOUT} today" \
+              -H "Click: ${APP_URL}" \
+              -H "Tags: muscle" \
+              -d "$message" "https://ntfy.sh/${NTFY_TOPIC}"
+          fi
+          if [ -n "$WEBHOOK_URL" ]; then
+            # Works for Discord ("content") and Slack incoming webhooks ("text").
+            jq -n --arg m "$message" '{content: $m, text: $m}' \
+              | curl -fsS --retry 3 -H 'Content-Type: application/json' -d @- "$WEBHOOK_URL"
+          fi
